@@ -1,4 +1,4 @@
-"""Распознавание последовательности арифметических выражений."""
+"""Распознавание последовательности присваиваний."""
 import argparse
 import re
 import sys
@@ -57,18 +57,17 @@ class Parser:
         self.consume()
 
     def sequence(self):
-        self.expression()
+        self.assignment()
         while self.current[0] == ";":
             self.consume()
-            self.expression()
+            self.assignment()
         if self.current[0] != "$":
             self.fail("';' или конец ввода")
 
-    def expression(self):
+    def assignment(self):
+        self.expect("ID")
+        self.expect("=")
         self.sum()
-        if self.current[0] == "=":
-            self.consume()
-            self.expression()
 
     def sum(self):
         self.product()
@@ -90,7 +89,7 @@ class Parser:
             self.consume()
         elif kind == "(":
             self.consume()
-            self.expression()
+            self.sum()
             self.expect(")")
         else:
             self.fail("имя, число, '(' или унарный минус")
@@ -110,7 +109,7 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     group = cli.add_mutually_exclusive_group()
     group.add_argument("source", nargs="?")
-    group.add_argument("--file", type=Path, help="прочитать выражения из UTF-8 файла")
+    group.add_argument("--file", type=Path, help="прочитать присваивания из UTF-8 файла")
     args = cli.parse_args()
     source = args.file.read_text(encoding="utf-8") if args.file else args.source
     result, detail = recognize(sys.stdin.read() if source is None else source)
